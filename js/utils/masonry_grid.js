@@ -1,26 +1,24 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
-
 /**
- * Initial columns
- * @param {Node} $gridContainer Grid container
- * @returns {Object} Column & columns height array
+ * Initialize masonry columns
+ * @param {HTMLElement} $gridContainer
+ * @returns {{ $columns: HTMLElement[], columnsHeight: number[] }}
  */
-
 export const gridInit = function ($gridContainer) {
+  const $columns = [];
+  const columnsHeight = [];
 
-  const /** {NodeList} */ $columns = [];
-  const /** {Array} */ columnsHeight = [];
-
-  const /** {Number} */ columnCount = Number(getComputedStyle($gridContainer).getPropertyValue("--column-count"));
+  const computedCols = Number(getComputedStyle($gridContainer).getPropertyValue("--column-count"));
+  const columnCount = Number.isFinite(computedCols) && computedCols > 0 ? computedCols : 2;
 
   for (let i = 0; i < columnCount; i++) {
-    const /** {NodeElement} */ $column = document.createElement("div");
+    const $column = document.createElement("div");
     $column.classList.add("column");
     $gridContainer.appendChild($column);
     $columns.push($column);
@@ -28,23 +26,20 @@ export const gridInit = function ($gridContainer) {
   }
 
   return { $columns, columnsHeight };
-
-}
-
+};
 
 /**
- * Update masonry grid
- * @param {Node} $card Grid item
- * @param {Array} columnsHeight Height of all columns
- * @param {NodeList} $columns All columns
+ * Append a card to the shortest masonry column
+ * @param {HTMLElement} $card
+ * @param {number[]} columnsHeight
+ * @param {HTMLElement[]} $columns
  */
-
 export const updateGrid = function ($card, columnsHeight, $columns) {
+  if (!$card || !$columns.length) return;
 
-  const /** {Number} */ minColumnHeight = Math.min(...columnsHeight);
-  const /** {Number} */ minColumnIndex = columnsHeight.indexOf(minColumnHeight);
+  const minColumnHeight = Math.min(...columnsHeight);
+  const minColumnIndex = columnsHeight.indexOf(minColumnHeight);
 
   $columns[minColumnIndex].appendChild($card);
   columnsHeight[minColumnIndex] = $columns[minColumnIndex].offsetHeight;
-
-}
+};

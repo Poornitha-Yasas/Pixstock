@@ -1,29 +1,29 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
-/**
- * Import
- */
-
 import { addEventOnElements } from "./utils/event.js";
 
-
 /**
- * Add menu functionality
- * @param {Node} $menuWrapper Menu parent node
- * @param {Function} callback Callback function
+ * Add dropdown menu functionality with outside-click dismissal
+ * @param {HTMLElement} $menuWrapper
+ * @param {Function} [callback]
  */
-
 export const menu = function ($menuWrapper, callback) {
-  const /** {NodeElement} */ $menu = $menuWrapper.querySelector("[data-menu]");
-  const /** {NodeList} */ $menuTogglers = $menuWrapper.querySelectorAll("[data-menu-toggler]");
-  const /** {NodeList} */ $menuItems = $menuWrapper.querySelectorAll("[data-menu-item]");
+  const $menu = $menuWrapper.querySelector("[data-menu]");
+  const $menuTogglers = $menuWrapper.querySelectorAll("[data-menu-toggler]");
+  const $menuItems = $menuWrapper.querySelectorAll("[data-menu-item]");
 
-  addEventOnElements($menuTogglers, "click", () => {
+  if (!$menu) return;
+
+  addEventOnElements($menuTogglers, "click", (e) => {
+    e.stopPropagation();
+    document.querySelectorAll("[data-menu].expanded").forEach(($openMenu) => {
+      if ($openMenu !== $menu) $openMenu.classList.remove("expanded");
+    });
     $menu.classList.toggle("expanded");
   });
 
@@ -31,4 +31,10 @@ export const menu = function ($menuWrapper, callback) {
     $menu.classList.remove("expanded");
     if (callback) callback(this.dataset.menuItem);
   });
-}
+
+  document.addEventListener("click", (e) => {
+    if (!$menuWrapper.contains(e.target)) {
+      $menu.classList.remove("expanded");
+    }
+  });
+};

@@ -1,18 +1,16 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
-
 /**
- * Add event on multiple elements
- * @param {NodeList} $elements NodeList
- * @param {String} eventType Event type eg. "click"
- * @param {Function} callback  Callback function
+ * Add event listener on multiple elements
+ * @param {NodeList|Array} $elements
+ * @param {string} eventType
+ * @param {Function} callback
  */
-
 export const addEventOnElements = function ($elements, eventType, callback) {
-  $elements.forEach($element => $element.addEventListener(eventType, callback));
-}
+  $elements.forEach(($element) => $element.addEventListener(eventType, callback));
+};

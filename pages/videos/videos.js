@@ -1,14 +1,9 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
-
-
-/**
- * Import
- */
 
 import { client } from "../../js/api_configure.js";
 import { gridInit, updateGrid } from "../../js/utils/masonry_grid.js";
@@ -17,96 +12,102 @@ import { updateUrl } from "../../js/utils/updateUrl.js";
 import { urlDecode } from "../../js/utils/urlDecode.js";
 import { filter } from "../../js/filter.js";
 
+/**
+ * Show filter bar
+ */
+const $filterBar = document.querySelector("[data-filter-bar]");
+if ($filterBar) $filterBar.style.display = "flex";
 
 /**
- * Show filter bar if searched anything
+ * Init filter dropdowns
  */
-
-const /** {NodeElement} */ $filterBar = document.querySelector("[data-filter-bar]");
-
-$filterBar.style.display = window.location.search ? "flex" : "none";
-
-
-/**
- * Init filter
- */
-
-const /** {NodeList} */ $filterWrappers = document.querySelectorAll("[data-filter]");
-
-$filterWrappers.forEach($filterWrapper => {
+const $filterWrappers = document.querySelectorAll("[data-filter]");
+$filterWrappers.forEach(($filterWrapper) => {
   filter($filterWrapper, window.filterObj, (newObj) => {
     window.filterObj = newObj;
     updateUrl(newObj, "videos");
   });
 });
 
+/**
+ * Quick category chips
+ */
+const $categoryChips = document.querySelectorAll("[data-category-chip]");
+const searchUrl = window.location.search.slice(1);
+const searchObj = searchUrl ? urlDecode(searchUrl) : null;
+const hasFilters = Boolean(searchObj && Object.keys(searchObj).length > 0);
+const activeQuery = (searchObj?.query || "").toLowerCase();
+
+$categoryChips.forEach(($chip) => {
+  const val = $chip.dataset.categoryChip;
+  if ((!activeQuery && val === "all") || (activeQuery && activeQuery === val)) {
+    $chip.classList.add("active");
+  } else {
+    $chip.classList.remove("active");
+  }
+
+  $chip.addEventListener("click", () => {
+    const nextFilter = { ...window.filterObj };
+    if (val === "all") {
+      delete nextFilter.query;
+    } else {
+      nextFilter.query = val;
+    }
+    updateUrl(nextFilter, "videos");
+  });
+});
 
 /**
  * Render popular or searched videos
- * If searched something then render searched videos
- * Otherwise render popular videos
  */
+const $videoGrid = document.querySelector("[data-video-grid]");
+const $title = document.querySelector("[data-title]");
+const $loader = document.querySelector("[data-loader]");
+const videoGrid = gridInit($videoGrid);
+const perPage = 30;
+let currentPage = 1;
+let totalPage = 0;
+let isLoaded = true;
 
-const /** {NodeElement} */ $videoGrid = document.querySelector("[data-video-grid]");
-const /** {NodeElement} */ $title = document.querySelector("[data-title]");
-const /** {Object} */ videoGrid = gridInit($videoGrid);
-const /** {Number} */ perPage = 30;
-let /** {Number} */ currentPage = 1;
-let /** {Number} */ totalPage = 0;
-const /** {String} */ searchUrl = window.location.search.slice(1);
-let /** {Object} */ searchObj = searchUrl && urlDecode(searchUrl);
-const /** {String} */ title = searchObj ? `${searchObj.query} videos` : "Popular videos"
+const title = searchObj?.query ? `${searchObj.query} videos` : "Popular videos";
+if ($title) $title.textContent = title;
+document.title = `${title} — Pixstock`;
 
-$title.textContent = title;
-document.title = title;
+const renderVideos = function (page) {
+  const method = hasFilters ? "search" : "popular";
+  const params = hasFilters
+    ? { query: searchObj.query || "all", ...searchObj, per_page: perPage, page }
+    : { per_page: perPage, page };
 
-/**
- * Render all photos
- * @param {Number} currentPage Current page number
- */
+  client.videos[method](params, (data) => {
+    const videos = Array.isArray(data?.videos) ? data.videos : [];
+    totalPage = Math.max(1, Math.ceil((data?.total_results || videos.length) / perPage));
 
-const renderVideos = function (currentPage) {
-
-  client.videos[searchObj ? "search" : "popular"]({ ...searchObj, per_page: perPage, page: currentPage }, data => {
-
-    totalPage = Math.ceil(data.total_results / perPage);
-
-    data.videos.forEach(video => {
-
-      const /** {NodeElement} */ $videoCard = videoCard(video);
-
+    videos.forEach((video) => {
+      const $videoCard = videoCard(video);
       updateGrid($videoCard, videoGrid.columnsHeight, videoGrid.$columns);
-
     });
 
-    // when videos loaded
     isLoaded = true;
-
-    // when no more photo found, hide loader
-    if (currentPage >= totalPage) $loader.style.display = "none";
-
+    if (page >= totalPage && $loader) $loader.style.display = "none";
   });
-
-}
+};
 
 renderVideos(currentPage);
 
-
 /**
- * Load more videos
+ * Infinite scroll
  */
-
-const /** {NodeElement} */ $loader = document.querySelector("[data-loader]");
-let /** {Boolean} */ isLoaded = true;
-
 window.addEventListener("scroll", function () {
-
-  if ($loader.getBoundingClientRect().top < (window.innerHeight * 2) && currentPage <= totalPage && isLoaded) {
-
+  if (
+    $loader &&
+    $loader.style.display !== "none" &&
+    $loader.getBoundingClientRect().top < window.innerHeight * 2 &&
+    currentPage < totalPage &&
+    isLoaded
+  ) {
     currentPage++;
-    renderVideos(currentPage);
     isLoaded = false;
-
+    renderVideos(currentPage);
   }
-
 });

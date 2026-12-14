@@ -1,26 +1,42 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
-const /** {NodeElement} */ $HTML = document.documentElement;
-let /** {Boolean} */ isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+const $HTML = document.documentElement;
+const THEME_KEY = "pixstock_theme";
 
-if (sessionStorage.getItem("theme")) {
-  $HTML.dataset.theme = sessionStorage.getItem("theme");
-} else {
-  $HTML.dataset.theme = isDark ? "dark" : "light";
-}
+const getInitialTheme = () => {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+};
 
-const changeTheme = function () {
-  isDark = sessionStorage.getItem("theme");
-  sessionStorage.setItem("theme", isDark === "light" ? "dark" : "light");
-  $HTML.dataset.theme = sessionStorage.getItem("theme");
-}
+const applyTheme = (theme) => {
+  $HTML.dataset.theme = theme;
+  try {
+    window.localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Ignore storage access errors
+  }
+};
 
-window.addEventListener("load", () => {
-  const /** {NodeElement} */ $themeBtn = document.querySelector("[data-theme-toggler]");
-  $themeBtn.addEventListener("click", changeTheme);
+applyTheme(getInitialTheme());
+
+const toggleTheme = () => {
+  const current = $HTML.dataset.theme === "dark" ? "dark" : "light";
+  applyTheme(current === "dark" ? "light" : "dark");
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  const $themeBtn = document.querySelector("[data-theme-toggler]");
+  if ($themeBtn) {
+    $themeBtn.addEventListener("click", toggleTheme);
+  }
 });

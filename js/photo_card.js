@@ -1,78 +1,103 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
-/**
- * Import
- */
-
 import { ripple } from "./utils/ripple.js";
-import { favorite } from "./favorite.js";
+import { favorite, getFavoriteStore } from "./favorite.js";
+import { openLightbox } from "./lightbox.js";
 
+const LOCAL_FALLBACK_IMG = new URL("../assets/images/photo-banner-1.jpg", import.meta.url).href;
 
 /**
  * Create photo card
  * @param {Object} photo Photo object
- * @returns Photo card
+ * @returns {HTMLElement}
  */
-
-export const photoCard = photo => {
-
-  const /** {String} */ root = window.location.origin;
+export const photoCard = (photo) => {
+  const root = window.location.origin;
 
   const {
-    alt,
-    avg_color: backdropColor,
-    width,
-    height,
+    alt = "Stock photograph",
+    avg_color: backdropColor = "#1e293b",
+    width = 1200,
+    height = 1500,
     id,
-    src: { large }
+    photographer = "Pixstock Creator",
+    src = {}
   } = photo;
 
-  const /** {NodeElement} */ $card = document.createElement("div");
+  const large = src.large || src.medium || src.original || LOCAL_FALLBACK_IMG;
+
+  const $card = document.createElement("div");
   $card.classList.add("card", "grid-item");
   $card.style.backgroundColor = backdropColor;
 
-  const /** {Object} */ favoriteObj = JSON.parse(window.localStorage.getItem("favorite"));
+  const favoriteObj = getFavoriteStore();
+  const safeAlt = String(alt).replace(/"/g, "&quot;");
+  const safePhotographer = String(photographer).replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   $card.innerHTML = `
     <figure class="card-banner" style="--width: ${width}; --height: ${height};">
-      <img src="${large}" width="${width}" height="${height}" loading="lazy" alt="${alt}"
-      class="img-cover">
+      <img src="${large}" width="${width}" height="${height}" loading="lazy" alt="${safeAlt}"
+        class="img-cover">
     </figure>
 
     <div class="card-content">
+      <span class="card-author label-medium">${safePhotographer}</span>
 
-      <button class="icon-btn small ${favoriteObj.photos[id] ? "active" : ""}" aria-label="Add to favorite" data-ripple data-favorite-btn>
-        <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+      <div class="card-actions">
+        <button class="icon-btn small preview-btn" aria-label="Quick preview" title="Quick preview" data-ripple data-preview-btn>
+          <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
+          <div class="state-layer"></div>
+        </button>
 
-        <div class="state-layer"></div>
-      </button>
-
+        <button class="icon-btn small ${favoriteObj.photos[id] ? "active" : ""}" aria-label="Add to favorite" title="Save to favorites" data-ripple data-favorite-btn>
+          <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+          <div class="state-layer"></div>
+        </button>
+      </div>
     </div>
 
-    <a href="${root}/pages/photos/photo_detail.html?id=${id}" class="state-layer"></a>
+    <a href="${root}/pages/photos/photo_detail.html?id=${encodeURIComponent(id)}" class="state-layer" aria-label="View photo details: ${safeAlt}"></a>
   `;
 
-  const /** {NodeElement} */ $cardBanner = $card.querySelector("img");
+  const $cardBanner = $card.querySelector("img");
   $cardBanner.style.opacity = 0;
 
-  $cardBanner.addEventListener("load", function () {
-    this.animate({
-      opacity: 1
-    }, { duration: 400, fill: "forwards" });
+  const revealImg = () => {
+    $cardBanner.animate({ opacity: 1 }, { duration: 350, fill: "forwards" });
+  };
+
+  if ($cardBanner.complete && $cardBanner.naturalWidth > 0) {
+    revealImg();
+  } else {
+    $cardBanner.addEventListener("load", revealImg, { once: true });
+    $cardBanner.addEventListener(
+      "error",
+      () => {
+        if ($cardBanner.src !== LOCAL_FALLBACK_IMG) {
+          $cardBanner.src = LOCAL_FALLBACK_IMG;
+        }
+        revealImg();
+      },
+      { once: true }
+    );
+  }
+
+  $card.querySelectorAll("[data-ripple]").forEach(($el) => ripple($el));
+  ripple($card);
+
+  const $favoriteBtn = $card.querySelector("[data-favorite-btn]");
+  favorite($favoriteBtn, "photos", id, photo);
+
+  const $previewBtn = $card.querySelector("[data-preview-btn]");
+  $previewBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openLightbox("photos", photo, $favoriteBtn);
   });
 
-  const /** {NodeList} */ $rippleElems = [$card, $card.querySelector("[data-ripple]")];
-
-  $rippleElems.forEach($rippleElem => ripple($rippleElem));
-
-  const /** {NodeElement} */ $favoriteBtn = $card.querySelector("[data-favorite-btn]");
-  favorite($favoriteBtn, "photos", id);
-
   return $card;
-
-}
+};

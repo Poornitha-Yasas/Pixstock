@@ -1,57 +1,50 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
-/**
- * Import
- */
-
 import { menu } from "./menu.js";
-
 
 /**
  * Add filter functionality
- * @param {Node} $filterWrapper Filter wrapper
- * @param {Object} filterObj Filter object
- * @param {Function} callback Callback function
+ * @param {HTMLElement} $filterWrapper
+ * @param {Object} filterObj
+ * @param {Function} callback
  */
-
 export const filter = ($filterWrapper, filterObj, callback) => {
+  const $filterClearBtn = $filterWrapper.querySelector("[data-filter-clear]");
+  const $filterValue = $filterWrapper.querySelector("[data-filter-value]");
+  const $filterChip = $filterWrapper.querySelector("[data-filter-chip]");
+  const $filterColorField = $filterWrapper.querySelector("[data-color-field]");
+  const filterKey = $filterWrapper.dataset.filter;
+  const newObj = filterObj;
 
-  const /** {NodeElement} */ $filterClearBtn = $filterWrapper.querySelector("[data-filter-clear]");
-  const /** {NodeElement} */ $filterValue = $filterWrapper.querySelector("[data-filter-value]");
-  const /** {NodeElement} */ $filterChip = $filterWrapper.querySelector("[data-filter-chip]");
-  const /** {NodeElement} */ $filterColorField = $filterWrapper.querySelector("[data-color-field]");
-  const /** {String} */ filterKey = $filterWrapper.dataset.filter;
-  const /** {Object} */ newObj = filterObj;
-
-  menu($filterWrapper, filterValue => {
-    $filterValue.innerText = filterValue;
+  menu($filterWrapper, (filterValue) => {
+    $filterValue.textContent = filterValue;
     $filterChip.classList.add("selected");
 
     newObj[filterKey] = filterValue;
     callback(newObj);
   });
 
-  $filterClearBtn.addEventListener("click", () => {
+  $filterClearBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
     $filterChip.classList.remove("selected");
-    $filterValue.innerText = $filterValue.dataset.filterValue;
+    $filterValue.textContent = $filterValue.dataset.filterValue;
 
     delete newObj[filterKey];
     callback(newObj);
   });
 
   $filterColorField?.addEventListener("change", function () {
-    const /** {String} */ filterValue = this.value.toLowerCase();
+    const filterValue = this.value.toLowerCase();
 
-    $filterValue.innerText = filterValue;
+    $filterValue.textContent = filterValue;
     $filterChip.classList.add("selected");
 
     newObj[filterKey] = filterValue;
     callback(newObj);
   });
-
-}
+};

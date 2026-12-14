@@ -1,13 +1,9 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
-
-/**
- * Import
- */
 
 import { client } from "./api_configure.js";
 import { photoCard } from "./photo_card.js";
@@ -15,69 +11,77 @@ import { gridInit, updateGrid } from "./utils/masonry_grid.js";
 import { videoCard } from "./video_card.js";
 import { collectionCard } from "./collection_card.js";
 
-
 /**
- * Render curated photos in home page
+ * Render curated or category-filtered photos on home page
  */
+const $photoGrid = document.querySelector("[data-photo-grid]");
+const $categoryChips = document.querySelectorAll("[data-category-chip]");
 
-const /** {NodeElement} */ $photoGrid = document.querySelector("[data-photo-grid]");
+const loadHomePhotos = (category = "all") => {
+  if (!$photoGrid) return;
+  $photoGrid.innerHTML = `<div class="skeleton"></div>`.repeat(12);
 
-$photoGrid.innerHTML = `<div class="skeleton"></div>`.repeat(18);
+  const onData = (data) => {
+    $photoGrid.innerHTML = "";
+    const photoGrid = gridInit($photoGrid);
+    const photos = Array.isArray(data?.photos) ? data.photos : [];
 
-client.photos.curated({ page: 1, per_page: 20 }, data => {
+    photos.forEach((photo) => {
+      const $photoCard = photoCard(photo);
+      updateGrid($photoCard, photoGrid.columnsHeight, photoGrid.$columns);
+    });
+  };
 
-  $photoGrid.innerHTML = "";
-  const /** {Object} */ photoGrid = gridInit($photoGrid);
+  if (category && category !== "all") {
+    client.photos.search({ query: category, page: 1, per_page: 20 }, onData);
+  } else {
+    client.photos.curated({ page: 1, per_page: 20 }, onData);
+  }
+};
 
-  data.photos.forEach(photo => {
-
-    const /** {NodeElement} */ $photoCard = photoCard(photo);
-
-    updateGrid($photoCard, photoGrid.columnsHeight, photoGrid.$columns);
-
+$categoryChips.forEach(($chip) => {
+  $chip.addEventListener("click", () => {
+    $categoryChips.forEach((c) => c.classList.remove("active"));
+    $chip.classList.add("active");
+    loadHomePhotos($chip.dataset.categoryChip);
   });
-
 });
 
+loadHomePhotos("all");
 
 /**
- * Render popular videos in home page
+ * Render popular videos on home page
  */
+const $videoGrid = document.querySelector("[data-video-grid]");
 
-const /** {NodeElement} */ $videoGrid = document.querySelector("[data-video-grid]");
+if ($videoGrid) {
+  $videoGrid.innerHTML = `<div class="skeleton"></div>`.repeat(10);
 
-$videoGrid.innerHTML = `<div class="skeleton"></div>`.repeat(18);
+  client.videos.popular({ per_page: 16 }, (data) => {
+    $videoGrid.innerHTML = "";
+    const videoGrid = gridInit($videoGrid);
+    const videos = Array.isArray(data?.videos) ? data.videos : [];
 
-client.videos.popular({ per_page: 20 }, data => {
-
-  $videoGrid.innerHTML = "";
-  const /** {Array} */ videoGrid = gridInit($videoGrid);
-
-  data.videos.forEach(video => {
-
-    const /** {NodeElement} */ $videoCard = videoCard(video);
-
-    updateGrid($videoCard, videoGrid.columnsHeight, videoGrid.$columns);
-
+    videos.forEach((video) => {
+      const $videoCard = videoCard(video);
+      updateGrid($videoCard, videoGrid.columnsHeight, videoGrid.$columns);
+    });
   });
-
-});
-
+}
 
 /**
- * Render collections in home page
+ * Render featured collections on home page
  */
+const $collectionGrid = document.querySelector("[data-collection-grid]");
 
-const /** {NodeElement} */ $collectionGrid = document.querySelector("[data-collection-grid]");
+if ($collectionGrid) {
+  client.collections.featured({ per_page: 12 }, (data) => {
+    $collectionGrid.innerHTML = "";
+    const collections = Array.isArray(data?.collections) ? data.collections : [];
 
-client.collections.featured({ per_page: 18 }, data => {
-
-  data.collections.forEach(collection => {
-
-    const /** {NodeElement} */ $collectionCard = collectionCard(collection);
-
-    $collectionGrid.appendChild($collectionCard);
-
+    collections.forEach((collection) => {
+      const $collectionCard = collectionCard(collection);
+      $collectionGrid.appendChild($collectionCard);
+    });
   });
-
-});
+}

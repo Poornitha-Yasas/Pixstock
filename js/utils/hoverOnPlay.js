@@ -1,37 +1,38 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
 export const hoverOnPlay = function ($card) {
+  const $cardVideo = $card.querySelector("[data-video]");
+  const $cardBadge = $card.querySelector("[data-card-badge]");
+  if (!$cardVideo || !$cardBadge) return;
 
-  const /** {NodeElement} */ $cardVideo = $card.querySelector("[data-video]");
-  const /** {NodeElement} */ $cardBadge = $card.querySelector("[data-card-badge]");
-  let /** {Boolean} */ isPlaying = false;
-  let /** {Function} */ playTimeout;
+  let isPlaying = false;
+  let playTimeout;
 
   $card.addEventListener("pointerover", function () {
     playTimeout = setTimeout(() => {
-
       $cardBadge.style.display = "none";
-
-      $cardVideo.play().then(res => {
-        isPlaying = true;
-      }).catch(err => {
-        isPlaying = false;
-      });
-
-    }, 500);
+      $cardVideo
+        .play()
+        .then(() => {
+          isPlaying = true;
+        })
+        .catch(() => {
+          isPlaying = false;
+        });
+    }, 350);
   });
 
   $card.addEventListener("pointerout", function () {
-
-    playTimeout && clearTimeout(playTimeout);
+    if (playTimeout) clearTimeout(playTimeout);
     $cardBadge.style.display = "grid";
-    if (isPlaying) $cardVideo.pause();
-
+    if (isPlaying) {
+      $cardVideo.pause();
+      isPlaying = false;
+    }
   });
-
-}
+};

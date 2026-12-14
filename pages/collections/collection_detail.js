@@ -1,13 +1,9 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
-
-/**
- * Import
- */
 
 import { client } from "../../js/api_configure.js";
 import { gridInit, updateGrid } from "../../js/utils/masonry_grid.js";
@@ -15,78 +11,59 @@ import { photoCard } from "../../js/photo_card.js";
 import { videoCard } from "../../js/video_card.js";
 import { urlDecode } from "../../js/utils/urlDecode.js";
 
+const $collectionGrid = document.querySelector("[data-collection-grid]");
+const $title = document.querySelector("[data-title]");
+const $loader = document.querySelector("[data-loader]");
+const collectionGrid = gridInit($collectionGrid);
+const perPage = 30;
+let currentPage = 1;
+let totalPage = 0;
+let isLoaded = true;
 
-/**
- * Render collection medias
- */
+const collectionObj = urlDecode(window.location.search.slice(1));
+const collectionTitle = collectionObj.title || "Featured";
+const collectionId = collectionObj.collectionId || "pxc-minimal-arch";
 
-const /** {NodeElement} */ $collectionGrid = document.querySelector("[data-collection-grid]");
-const /** {NodeElement} */ $title = document.querySelector("[data-title]");
-const /** {Object} */ collectionGrid = gridInit($collectionGrid);
-const /** {Number} */ perPage = 30;
-let /** {Number} */ currentPage = 1;
-let /** {Number} */ totalPage = 0;
-const /** {Object} */ collectionObj = urlDecode(window.location.search.slice(1));
-
-$title.textContent = `${collectionObj.title} collections`;
-document.title = `${collectionObj.title} collections`;
-
-
-/**
- * @param {Number} page Current page
- */
+if ($title) $title.textContent = `${collectionTitle} collection`;
+document.title = `${collectionTitle} collection — Pixstock`;
 
 const loadCollection = function (page) {
+  client.collections.detail(collectionId, { per_page: perPage, page }, (data) => {
+    const media = Array.isArray(data?.media) ? data.media : [];
+    totalPage = Math.max(1, Math.ceil((data?.total_results || media.length) / perPage));
 
-  client.collections.detail(collectionObj.collectionId, { per_page: perPage, page: page }, data => {
+    media.forEach((item) => {
+      let $card = null;
+      const mediaType = (item.type || "").toLowerCase();
 
-    console.log(data);
-
-    totalPage = Math.ceil(data.total_results / perPage);
-
-    data.media.forEach(item => {
-
-      let /** {NodeElement} */ $card;
-
-      switch (item.type.toLowerCase()) {
-        case "photo":
-          $card = photoCard(item);
-          break;
-        case "video":
-          $card = videoCard(item);
-          break;
+      if (mediaType === "photo") {
+        $card = photoCard(item);
+      } else if (mediaType === "video") {
+        $card = videoCard(item);
       }
 
-      updateGrid($card, collectionGrid.columnsHeight, collectionGrid.$columns);
-
-
-      isLoaded = true;
-      if (currentPage >= totalPage) $loader.style.display = "none";
-
+      if ($card) {
+        updateGrid($card, collectionGrid.columnsHeight, collectionGrid.$columns);
+      }
     });
 
+    isLoaded = true;
+    if (page >= totalPage && $loader) $loader.style.display = "none";
   });
-
-}
+};
 
 loadCollection(currentPage);
 
-
-/**
- * Load more collections
- */
-
-const /** {NodeElement} */ $loader = document.querySelector("[data-loader]");
-let /** {Boolean} */ isLoaded = true;
-
 window.addEventListener("scroll", function () {
-
-  if ($loader.getBoundingClientRect().top < (window.innerHeight * 2) && currentPage <= totalPage && isLoaded) {
-
+  if (
+    $loader &&
+    $loader.style.display !== "none" &&
+    $loader.getBoundingClientRect().top < window.innerHeight * 2 &&
+    currentPage < totalPage &&
+    isLoaded
+  ) {
     currentPage++;
-    loadCollection(currentPage);
     isLoaded = false;
-
+    loadCollection(currentPage);
   }
-
 });

@@ -1,64 +1,65 @@
 /**
- * @copyright poornithayasas 2023
- * @author Yasas <poornithayasasx0@gmail.com>
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
-
-
-/**
- * Imports
- */
 
 import { gridInit, updateGrid } from "../../js/utils/masonry_grid.js";
 import { segment } from "../../js/segment_btn.js";
 import { photoCard } from "../../js/photo_card.js";
 import { videoCard } from "../../js/video_card.js";
+import { getFavoriteStore } from "../../js/favorite.js";
 
+const $favoriteSegment = document.querySelector("[data-segment='favorite']");
+const $favGrid = document.querySelector("[data-fav-grid]");
+let favType = "photos";
 
-/**
- * Favorite segment button
- */
+const renderEmptyState = (type) => {
+  const isPhoto = type === "photos";
+  const targetUrl = isPhoto ? "../photos/photos.html" : "../videos/videos.html";
+  const label = isPhoto ? "photos" : "videos";
 
-const /** {NodeElement} */ $favoriteSegment = document.querySelector("[data-segment='favorite']");
-let /** {String} */ favType = "photos";
+  $favGrid.innerHTML = `
+    <div class="empty-state">
+      <div class="empty-state-icon">
+        <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+      </div>
+      <h3 class="title-large">No saved ${label} yet</h3>
+      <p class="body-large empty-state-text">
+        Tap the heart icon on any ${isPhoto ? "photo" : "video"} to build your personal gallery.
+      </p>
+      <a href="${targetUrl}" class="btn btn-primary">
+        <span class="label-large text">Explore ${label}</span>
+        <div class="state-layer"></div>
+      </a>
+    </div>
+  `;
+};
 
-segment($favoriteSegment, segmentValue => {
-  favType = segmentValue;
-
+const loadFav = function (type) {
   $favGrid.innerHTML = "";
-  favGrid = gridInit($favGrid);
-  loadFav(favType, favGrid);
-});
+  const favData = getFavoriteStore();
+  const items = Object.values(favData[type] || {});
 
+  if (items.length === 0) {
+    renderEmptyState(type);
+    return;
+  }
 
-/**
- * Load favorite items
- */
+  const favGridItem = gridInit($favGrid);
 
-const /** {NodeElement} */ $favGrid = document.querySelector("[data-fav-grid]");
-let /** {Object} */ favGrid = gridInit($favGrid);
-const favData = JSON.parse(window.localStorage.getItem("favorite"));
-
-const loadFav = function (type, favGridItem) {
-
-  Object.values(favData[type]).forEach(item => {
-
-    let /** {NodeElement} */ $card;
-
-    switch (type) {
-      case "photos":
-        $card = photoCard(item);
-        break;
-      case "videos":
-        $card = videoCard(item);
-        break;
-    }
-
+  items.forEach((item) => {
+    const $card = type === "photos" ? photoCard(item) : videoCard(item);
     updateGrid($card, favGridItem.columnsHeight, favGridItem.$columns);
-
   });
+};
 
+if ($favoriteSegment) {
+  segment($favoriteSegment, (segmentValue) => {
+    favType = segmentValue;
+    loadFav(favType);
+  });
 }
 
-loadFav(favType, favGrid);
+loadFav(favType);

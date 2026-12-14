@@ -1,16 +1,21 @@
 /**
-* @copyright poornithayasas 2023
-* @author Yasas <poornithayasasx0@gmail.com>
-*/
+ * @copyright Poornitha Yasas 2026
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
+ */
 
 "use strict";
 
 /**
- * Convert Url to Object
- * @param {String} urlString Url string
- * @returns {Object} Url object
+ * Convert a URL query string into a plain object
+ * @param {string} urlString
+ * @returns {Object}
  */
-
-export const urlDecode = urlString => {
-  return Object.fromEntries(urlString.replace(/%23/g, "#").replace(/%20/g, " ").split("&").map(i => i.split("=")));
-}
+export const urlDecode = (urlString = "") => {
+  if (!urlString) return {};
+  const params = new URLSearchParams(urlString);
+  const result = {};
+  for (const [key, value] of params.entries()) {
+    result[key] = value;
+  }
+  return result;
+};
